@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:rate_my_service/screens/splash_screen.dart';
 import 'package:rate_my_service/screens/onboarding_screen.dart';
+import 'package:rate_my_service/screens/login_screen.dart';
+import 'package:rate_my_service/screens/register_screen.dart';
 import 'package:rate_my_service/screens/main_shell.dart';
 import 'package:rate_my_service/screens/home_screen.dart';
 import 'package:rate_my_service/screens/explore_screen.dart';
@@ -24,6 +26,14 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/onboarding',
       builder: (ctx, state) => const OnboardingScreen(),
+    ),
+    GoRoute(
+      path: '/login',
+      builder: (ctx, state) => const LoginScreen(),
+    ),
+    GoRoute(
+      path: '/register',
+      builder: (ctx, state) => const RegisterScreen(),
     ),
     ShellRoute(
       builder: (ctx, state, child) => MainShell(child: child),
@@ -64,12 +74,35 @@ final appRouter = GoRouter(
         final extra = state.extra as Map<String, dynamic>?;
         final index = extra?['index'] as int? ?? 0;
         final total = extra?['total'] as int? ?? 2;
-        return StaffRatingScreen(index: index, total: total);
+        final businessId = extra?['businessId'] as String? ?? 'demo';
+        final businessName = extra?['businessName'] as String? ?? 'Service Provider';
+        final employees = extra?['employees'] as List<Map<String, String>>? ??
+            [
+              {'name': 'Ahmed Al Mansoori', 'role': 'Waiter'},
+              {'name': 'Sara Johnson', 'role': 'Chef'},
+            ];
+        return StaffRatingScreen(
+          index: index,
+          total: total,
+          businessId: businessId,
+          businessName: businessName,
+          employees: employees,
+        );
       },
     ),
     GoRoute(
       path: '/leave-tip',
-      builder: (ctx, state) => const LeaveTipScreen(),
+      builder: (ctx, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        final employeeName = extra?['employeeName'] as String? ?? 'Staff Member';
+        final employeeRole = extra?['employeeRole'] as String? ?? 'Staff';
+        final businessName = extra?['businessName'] as String? ?? 'Service Provider';
+        return LeaveTipScreen(
+          employeeName: employeeName,
+          employeeRole: employeeRole,
+          businessName: businessName,
+        );
+      },
     ),
     GoRoute(
       path: '/reward-detail',

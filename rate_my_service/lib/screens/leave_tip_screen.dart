@@ -1,9 +1,21 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rate_my_service/app_theme.dart';
+import 'package:rate_my_service/models/tip_model.dart';
+import 'package:rate_my_service/services/firestore_service.dart';
 
 class LeaveTipScreen extends StatefulWidget {
-  const LeaveTipScreen({super.key});
+  final String employeeName;
+  final String employeeRole;
+  final String businessName;
+
+  const LeaveTipScreen({
+    super.key,
+    required this.employeeName,
+    required this.employeeRole,
+    required this.businessName,
+  });
 
   @override
   State<LeaveTipScreen> createState() => _LeaveTipScreenState();
@@ -11,6 +23,7 @@ class LeaveTipScreen extends StatefulWidget {
 
 class _LeaveTipScreenState extends State<LeaveTipScreen> {
   int _selectedTip = 1;
+  bool _saving = false;
 
   final List<_TipOption> _tips = [
     _TipOption(label: 'No Tip', amount: 0),
@@ -20,6 +33,24 @@ class _LeaveTipScreenState extends State<LeaveTipScreen> {
     _TipOption(label: '50 AED', amount: 50),
     _TipOption(label: 'Custom', amount: -1),
   ];
+
+  Future<void> _submitTip() async {
+    setState(() => _saving = true);
+    final amount = _selectedTip < _tips.length ? _tips[_selectedTip].amount : 0;
+    if (amount > 0) {
+      final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      await FirestoreService().saveTip(TipModel(
+        userId: uid,
+        employeeName: widget.employeeName,
+        businessName: widget.businessName,
+        amount: amount,
+        createdAt: DateTime.now(),
+      ));
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    context.go('/home');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,9 +95,11 @@ class _LeaveTipScreenState extends State<LeaveTipScreen> {
               ),
               const SizedBox(height: 32),
               _StaffTipCard(
-                name: 'Ahmed Al Mansoori',
-                role: 'Waiter',
-                initial: 'A',
+                name: widget.employeeName,
+                role: widget.employeeRole,
+                initial: widget.employeeName.isNotEmpty
+                    ? widget.employeeName[0].toUpperCase()
+                    : '?',
                 tipAmount:
                     _selectedTip < _tips.length && _tips[_selectedTip].amount > 0
                         ? _tips[_selectedTip].amount
@@ -123,21 +156,29 @@ class _LeaveTipScreenState extends State<LeaveTipScreen> {
               ),
               const Spacer(),
               ElevatedButton(
-                onPressed: () => context.pushReplacement('/home'),
+                onPressed: _saving ? null : _submitTip,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30)),
                 ),
-                child: const Text(
-                  'Submit & Finish',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                ),
+                child: _saving
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text(
+                        'Submit & Finish',
+                        style:
+                            TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                      ),
               ),
               const SizedBox(height: 12),
               TextButton(
-                onPressed: () => context.pushReplacement('/home'),
+                onPressed: _saving ? null : () => context.go('/home'),
                 child: const Text(
                   'Skip Tip',
                   style: TextStyle(color: AppColors.textGrey, fontSize: 16),

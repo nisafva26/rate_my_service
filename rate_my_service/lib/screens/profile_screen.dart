@@ -1,68 +1,112 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:rate_my_service/app_theme.dart';
+import 'package:rate_my_service/models/user_model.dart';
+import 'package:rate_my_service/services/auth_service.dart';
+import 'package:rate_my_service/services/firestore_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final firestoreService = FirestoreService();
+
     return Scaffold(
       backgroundColor: AppColors.greyLight,
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: _ProfileHeader()),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  _MenuTile(
-                    icon: Icons.rate_review_rounded,
-                    title: 'My Reviews',
-                    subtitle: 'See all your ratings',
-                    onTap: () => context.push('/my-reviews'),
-                  ),
-                  const SizedBox(height: 12),
-                  _MenuTile(
-                    icon: Icons.settings_rounded,
-                    title: 'Settings',
-                    subtitle: 'App Preferences',
-                    onTap: () {},
-                  ),
-                  const SizedBox(height: 12),
-                  _MenuTile(
-                    icon: Icons.help_outline_rounded,
-                    title: 'Help & Support',
-                    subtitle: 'FAQs and Contact',
-                    onTap: () {},
-                  ),
-                  const SizedBox(height: 40),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton.icon(
-                      onPressed: () => context.go('/onboarding'),
-                      icon: const Icon(Icons.logout_rounded),
-                      label: const Text(
-                        'Log Out',
-                        style: TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 80),
-                ],
+      body: StreamBuilder<UserModel?>(
+        stream: firestoreService.userProfileStream(),
+        builder: (context, snapshot) {
+          final user = snapshot.data;
+          final authUser = context.watch<AuthService>().firebaseUser;
+          final displayName = user?.displayName ??
+              authUser?.displayName ??
+              authUser?.email?.split('@').first ??
+              'User';
+          final email = user?.email ?? authUser?.email ?? '';
+
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: _ProfileHeader(
+                  displayName: displayName,
+                  email: email,
+                  totalScans: user?.totalScans ?? 0,
+                  totalReviews: user?.totalReviews ?? 0,
+                  totalRewards: user?.totalRewards ?? 0,
+                ),
               ),
-            ),
-          ),
-        ],
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _MenuTile(
+                        icon: Icons.rate_review_rounded,
+                        title: 'My Reviews',
+                        subtitle: 'See all your ratings',
+                        onTap: () => context.push('/my-reviews'),
+                      ),
+                      const SizedBox(height: 12),
+                      _MenuTile(
+                        icon: Icons.settings_rounded,
+                        title: 'Settings',
+                        subtitle: 'App Preferences',
+                        onTap: () {},
+                      ),
+                      const SizedBox(height: 12),
+                      _MenuTile(
+                        icon: Icons.help_outline_rounded,
+                        title: 'Help & Support',
+                        subtitle: 'FAQs and Contact',
+                        onTap: () {},
+                      ),
+                      const SizedBox(height: 40),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            await context.read<AuthService>().signOut();
+                            if (context.mounted) context.go('/login');
+                          },
+                          icon: const Icon(Icons.logout_rounded),
+                          label: const Text(
+                            'Log Out',
+                            style: TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 80),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _ProfileHeader extends StatelessWidget {
+  final String displayName;
+  final String email;
+  final int totalScans;
+  final int totalReviews;
+  final int totalRewards;
+
+  const _ProfileHeader({
+    required this.displayName,
+    required this.email,
+    required this.totalScans,
+    required this.totalReviews,
+    required this.totalRewards,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -87,41 +131,46 @@ class _ProfileHeader extends StatelessWidget {
               CircleAvatar(
                 radius: 36,
                 backgroundColor: Colors.white24,
-                child: const Icon(Icons.person_rounded,
-                    color: AppColors.white, size: 40),
+                child: Text(
+                  displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
+                  style: const TextStyle(
+                    color: AppColors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
               const SizedBox(width: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Sara',
-                    style: TextStyle(
-                      color: AppColors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName,
+                      style: const TextStyle(
+                        color: AppColors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  const Text(
-                    'sara_johnsan@gmail.com',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
-                  ),
-                  const Text(
-                    '+11 12345 67890',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
-                  ),
-                ],
+                    Text(
+                      email,
+                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 24),
           Row(
-            children: const [
-              _StatItem(value: '24', label: 'Total Scans'),
-              SizedBox(width: 32),
-              _StatItem(value: '20', label: 'Reviews Submitted'),
-              SizedBox(width: 32),
-              _StatItem(value: '10', label: 'Total Rewards'),
+            children: [
+              _StatItem(value: '$totalScans', label: 'Total Scans'),
+              const SizedBox(width: 32),
+              _StatItem(value: '$totalReviews', label: 'Reviews'),
+              const SizedBox(width: 32),
+              _StatItem(value: '$totalRewards', label: 'Rewards'),
             ],
           ),
         ],

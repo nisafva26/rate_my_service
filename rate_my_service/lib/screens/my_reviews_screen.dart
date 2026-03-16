@@ -1,40 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rate_my_service/app_theme.dart';
+import 'package:rate_my_service/models/rating_model.dart';
+import 'package:rate_my_service/services/firestore_service.dart';
+import 'package:intl/intl.dart';
 
 class MyReviewsScreen extends StatelessWidget {
   const MyReviewsScreen({super.key});
-
-  final List<_ReviewData> reviews = const [
-    _ReviewData(
-      business: 'RPM Grooming Hub',
-      staffName: 'Ahmed Al Mansoori',
-      date: '23 Dec 2025',
-      rating: 5,
-      comment: 'Ahmed was incredibly professional and gave me the best haircut.',
-    ),
-    _ReviewData(
-      business: 'Book Nook',
-      staffName: 'Sara Johnson',
-      date: '12 Dec 2025',
-      rating: 4,
-      comment: 'Great service and very helpful with recommendations.',
-    ),
-    _ReviewData(
-      business: 'Coya Restaurant',
-      staffName: 'Omar Al Rashid',
-      date: '01 Dec 2025',
-      rating: 5,
-      comment: 'Excellent dining experience, staff was attentive.',
-    ),
-    _ReviewData(
-      business: 'Sopranos',
-      staffName: 'Maria Costa',
-      date: '15 Nov 2025',
-      rating: 3,
-      comment: 'Good food, service was a bit slow.',
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -55,37 +27,59 @@ class MyReviewsScreen extends StatelessWidget {
               fontWeight: FontWeight.w700),
         ),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: reviews.length,
-        itemBuilder: (ctx, i) => _ReviewCard(review: reviews[i]),
+      body: FutureBuilder<List<RatingModel>>(
+        future: FirestoreService().getMyRatings(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            );
+          }
+          final ratings = snapshot.data ?? [];
+          if (ratings.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.rate_review_outlined,
+                      color: AppColors.grey, size: 64),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'No reviews yet',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Scan a QR code and rate a service\nto see your reviews here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: AppColors.grey),
+                  ),
+                ],
+              ),
+            );
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: ratings.length,
+            itemBuilder: (ctx, i) => _ReviewCard(rating: ratings[i]),
+          );
+        },
       ),
     );
   }
 }
 
-class _ReviewData {
-  final String business;
-  final String staffName;
-  final String date;
-  final int rating;
-  final String comment;
-
-  const _ReviewData({
-    required this.business,
-    required this.staffName,
-    required this.date,
-    required this.rating,
-    required this.comment,
-  });
-}
-
 class _ReviewCard extends StatelessWidget {
-  final _ReviewData review;
-  const _ReviewCard({required this.review});
+  final RatingModel rating;
+  const _ReviewCard({required this.rating});
 
   @override
   Widget build(BuildContext context) {
+    final dateStr = DateFormat('dd MMM yyyy').format(rating.createdAt);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -120,7 +114,7 @@ class _ReviewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      review.business,
+                      rating.businessName,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -128,7 +122,7 @@ class _ReviewCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      review.staffName,
+                      '${rating.employeeName} · ${rating.employeeRole}',
                       style: const TextStyle(
                           fontSize: 13, color: AppColors.textGrey),
                     ),
@@ -136,7 +130,7 @@ class _ReviewCard extends StatelessWidget {
                 ),
               ),
               Text(
-                review.date,
+                dateStr,
                 style: const TextStyle(
                     color: AppColors.textGrey, fontSize: 12),
               ),
@@ -147,21 +141,47 @@ class _ReviewCard extends StatelessWidget {
             children: List.generate(
               5,
               (i) => Icon(
-                i < review.rating ? Icons.star_rounded : Icons.star_border_rounded,
+                i < rating.rating.round()
+                    ? Icons.star_rounded
+                    : Icons.star_border_rounded,
                 color: AppColors.primary,
                 size: 20,
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            review.comment,
-            style: const TextStyle(
-              color: AppColors.textDark,
-              fontSize: 13,
-              height: 1.5,
+          if (rating.comment.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              rating.comment,
+              style: const TextStyle(
+                color: AppColors.textDark,
+                fontSize: 13,
+                height: 1.5,
+              ),
             ),
-          ),
+          ],
+          if (rating.tags.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: rating.tags
+                  .map((t) => Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(t,
+                            style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w500)),
+                      ))
+                  .toList(),
+            ),
+          ],
         ],
       ),
     );
