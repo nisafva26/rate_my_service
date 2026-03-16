@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node serve.mjs",
-    "build": "echo 'Flutter build handled separately'",
+    "build": "cd ../../rate_my_service && flutter build web --release && cd ../artifacts/flutter-web && rm -rf dist/public && mkdir -p dist/public && cp -r ../../rate_my_service/build/web/. dist/public/",
     "serve": "node serve.mjs",
     "typecheck": "echo 'ok'"
   },
