@@ -2,7 +2,22 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. Also includes a Flutter mobile app at `rate_my_service/`.
+
+## Flutter App — Rate My Service
+
+Located at `rate_my_service/` — a Flutter 3.32 mobile app for tipping and rating service staff.
+
+**Run dev server:** `cd rate_my_service && flutter run -d web-server --web-port=3000 --web-hostname=0.0.0.0`
+
+**Screens:**
+- Splash → Onboarding (3 slides) → Home → Explore → Scan QR → Scan Complete → Staff Rating (multi-step) → Leave Tip → Rewards → Reward Detail → Profile → My Reviews → Service Provider
+
+**Key packages:** go_router, google_fonts, smooth_page_indicator, flutter_rating_bar
+
+**Build web:** `cd rate_my_service && flutter build web`
+
+**Figma source:** Rate My Service (consumer app — tip payment + rating + rewards)
 
 ## Stack
 
